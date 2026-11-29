@@ -1,0 +1,18 @@
+# Python environments (recreate with: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Generated recordings / analysis output
+audio/
+data/
+
+# OS / editor clutter
+.DS_Store
+__MACOSX/
+Thumbs.db
+
+# Pages build output
+_site/
+node_modules/

@@ -1,0 +1,22 @@
+# Only needed for the optional local Python backend (?backend=python).
+# The hosted site runs entirely in the browser and needs none of this.
+
+# Core audio processing
+praat-parselmouth>=0.4.3
+librosa>=0.10.0
+scipy>=1.11.0
+numpy>=1.24.0
+
+# Transcription
+openai-whisper>=20231117
+faster-whisper>=0.10.0
+
+# Web server
+fastapi>=0.104.0
+websockets>=12.0
+uvicorn>=0.24.0
+
+# Utilities
+python-multipart>=0.0.6
+pydub>=0.25.1
+python-json-logger>=2.0.7

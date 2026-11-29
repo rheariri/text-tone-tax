@@ -1,0 +1,31 @@
+{
+  "server": {
+    "host": "localhost",
+    "port": 5000,
+    "max_message_size": 10485760
+  },
+  "audio": {
+    "sample_rate": 16000,
+    "chunk_duration": 1.0,
+    "pitch_floor": 75,
+    "pitch_ceiling": 500
+  },
+  "processing": {
+    "smoothing_level": "medium",
+    "confidence_threshold": 0.6,
+    "pitch_range": [-1.0, 1.0],
+    "interpolation_points": 50
+  },
+  "whisper": {
+    "model_size": "base",
+    "use_faster_whisper": true,
+    "language": "en"
+  },
+  "visualization": {
+    "default_font_size": 24,
+    "default_curve_amplitude": 100,
+    "default_text_speed": 1.0,
+    "fade_duration": 5.0,
+    "max_word_age": 10.0
+  }
+}

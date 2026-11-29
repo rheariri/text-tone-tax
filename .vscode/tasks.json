@@ -1,0 +1,38 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run voice backend on 5002",
+			"type": "shell",
+			"command": ".venv/bin/python",
+			"args": [
+				"scripts/main_server.py"
+			],
+			"options": {
+				"env": {
+					"VOICE_SERVER_HOST": "127.0.0.1",
+					"VOICE_SERVER_PORT": "5002"
+				}
+			},
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Serve frontend on 8080",
+			"type": "shell",
+			"command": "python3",
+			"args": [
+				"-m",
+				"http.server",
+				"8080",
+				"--bind",
+				"127.0.0.1",
+				"--directory",
+				"visual"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

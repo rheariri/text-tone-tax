@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text tone tax</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <script src="voice-engine.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .landing {
+            --landing-accent: #0096ff;
+            --landing-accent-hover: #0087e6;
+            --landing-phone-width: min(24vw, calc(78svh * 830 / 1674));
+            width: min(1440px, 72vw, calc(100% - 64px));
+            min-height: 100svh;
+            margin: 0 auto;
+            padding: min(64px, 8svh) 0;
+            box-sizing: border-box;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) var(--landing-phone-width) minmax(0, 1fr);
+            align-items: center;
+            gap: 8vw;
+            color: #eee;
+        }
+
+        .landing[hidden],
+        #typographyApp[hidden] {
+            display: none;
+        }
+
+        .landing h1,
+        .landing-copy {
+            margin: 0;
+            font-size: clamp(24px, 1.8vw, 36px);
+            font-weight: 300;
+            line-height: 1.28;
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+        }
+
+        .landing-media {
+            position: relative;
+            margin: 0;
+            text-align: center;
+        }
+
+        .landing-video {
+            display: block;
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .landing-video-toggle {
+            position: absolute;
+            top: 12px;
+            left: calc(100% + 16px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            min-height: 32px;
+            padding: 6px;
+            border: 0;
+            border-radius: 0;
+            color: #aaa;
+        }
+
+        .landing-video-toggle svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 3;
+        }
+
+        .landing-play-icon {
+            display: none;
+            fill: currentColor;
+            stroke: none;
+        }
+
+        .landing-video-toggle[aria-label="Play concept video"] .landing-pause-icon {
+            display: none;
+        }
+
+        .landing-video-toggle[aria-label="Play concept video"] .landing-play-icon {
+            display: block;
+        }
+
+        .landing-video-caption {
+            position: absolute;
+            top: 100%;
+            width: 100%;
+            margin-top: 12px;
+            color: #aaa;
+            font-size: clamp(10px, 0.75vw, 14px);
+            line-height: 1.4;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .landing-video-toggle:hover:not(:disabled) {
+            background: transparent;
+            color: #fff;
+        }
+
+        .landing-video-toggle:focus-visible {
+            outline: none;
+            color: #fff;
+        }
+
+        .landing-video-toggle:focus-visible::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 9px;
+            width: 14px;
+            height: 2px;
+            background: currentColor;
+        }
+
+        .landing-video-status {
+            position: absolute;
+            top: 100%;
+            width: 100%;
+            margin: 40px 0 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #aaa;
+        }
+
+        .landing-cta {
+            margin-top: 8px;
+            min-width: clamp(80px, 6vw, 112px);
+            min-height: clamp(32px, 2.4vw, 44px);
+            padding: clamp(8px, 0.6vw, 12px) clamp(20px, 1.5vw, 28px);
+            border: 0;
+            color: #000;
+            background: var(--landing-accent);
+            font-size: clamp(10px, 0.75vw, 14px);
+        }
+
+        .landing-cta:hover:not(:disabled) {
+            background: var(--landing-accent-hover);
+        }
+
+        @media (max-width: 1100px) {
+            .landing {
+                width: calc(100% - 64px);
+                grid-template-columns: minmax(0, 1fr) min(26vw, calc(78svh * 830 / 1674)) minmax(0, 1fr);
+                gap: 48px;
+            }
+
+            .landing h1,
+            .landing-copy {
+                font-size: 20px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .landing {
+                width: calc(100% - 48px);
+                padding: 40px 0;
+                grid-template-columns: 1fr;
+                gap: 32px;
+                justify-items: center;
+                text-align: center;
+            }
+
+            .landing-media {
+                width: min(260px, calc(100% - 48px));
+            }
+
+            .landing-video {
+                max-height: none;
+            }
+
+            .landing-video-caption,
+            .landing-video-status {
+                position: static;
+            }
+
+            .landing-cta {
+                min-height: 40px;
+            }
+        }
+        
+        .interface {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: #000;
+            padding: 18px;
+            border-radius: 16px;
+            box-sizing: border-box;
+            width: min(304px, calc(100vw - 40px));
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            scrollbar-width: thin;
+            scrollbar-color: #555 #000;
+        }
+        
+        .interface h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+        }
+
+        .intro {
+            margin: 8px 0 0;
+            color: #aaa;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .interface h2,
+        .control-label label,
+        .more > summary {
+            margin: 0;
+            color: #eee;
+            font-size: 10px;
+            font-weight: 400;
+            line-height: normal;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .panel-section {
+            margin-top: 12px;
+            padding-top: 12px;
+        }
+
+        .transcript-section {
+            margin-top: 20px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .status {
+            margin: 6px 0 0;
+            min-height: 1.5em;
+            color: #999;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        
+        .status.connected {
+            visibility: hidden;
+        }
+
+        .status.recording,
+        .status.processing {
+            color: #eee;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            margin-top: 8px;
+        }
+        
+        button {
+            background: transparent;
+            color: #ddd;
+            border: 1px solid #666;
+            min-height: 40px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 400;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #151515;
+            border-color: #eee;
+        }
+
+        button:focus-visible,
+        summary:focus-visible {
+            outline: 1px solid #fff;
+            outline-offset: 4px;
+        }
+
+        .record-btn {
+            color: #fff;
+            border-color: #eee;
+        }
+
+        .record-btn.recording {
+            background: #eee;
+            color: #000;
+        }
+
+        .record-btn.recording:hover:not(:disabled) {
+            background: #ddd;
+            border-color: #ddd;
+            color: #000;
+        }
+
+        button:disabled {
+            color: #777;
+            border-color: #333;
+            cursor: not-allowed;
+        }
+        
+        .transcription {
+            color: #bbb;
+            min-height: 28px;
+            max-height: 48px;
+            overflow-y: auto;
+            overflow-wrap: anywhere;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        
+        .control-group {
+            margin-bottom: 8px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .control-label {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 6px;
+            color: #999;
+            font-size: 11px;
+            line-height: 1.3;
+            font-weight: 400;
+            letter-spacing: 0.1em;
+        }
+
+        .control-label span {
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .range-control {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .range-control input[type="range"] {
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+            height: 24px;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .range-control input[type="range"]:focus-visible {
+            outline: 1px solid #fff;
+            outline-offset: 4px;
+            border-radius: 3px;
+        }
+
+        .range-control input[type="range"]::-webkit-slider-runnable-track {
+            height: 3px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #bbb var(--range-progress), #666 var(--range-progress));
+        }
+        
+        .range-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 2px;
+            height: 16px;
+            margin-top: -6.5px;
+            border-radius: 2px;
+            background: #ddd;
+            cursor: pointer;
+            border: 0;
+        }
+
+        .range-control input[type="range"]::-moz-range-track {
+            height: 3px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #bbb var(--range-progress), #666 var(--range-progress));
+        }
+
+        .range-control input[type="range"]::-moz-range-thumb {
+            width: 2px;
+            height: 16px;
+            border-radius: 2px;
+            background: #ddd;
+            cursor: pointer;
+            border: 0;
+        }
+        
+        .voice-info {
+            margin-top: 32px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        
+        .voice-info div {
+            margin-top: 4px;
+            color: #aaa;
+            overflow-wrap: anywhere;
+        }
+
+        .pitch-visualization {
+            margin-top: 32px;
+        }
+
+        #pitchCanvas {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            margin-top: 0;
+            border: 1px solid #292929;
+            border-radius: 8px;
+            background: #0b0b0b;
+        }
+
+        details summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 32px;
+            color: #aaa;
+            font-size: 12px;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        details summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .more-toggle {
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            color: #aaa;
+            font-size: 18px;
+            letter-spacing: 0;
+        }
+
+        .more-toggle::before {
+            content: '+';
+        }
+
+        .more[open] .more-toggle::before {
+            content: '-';
+        }
+
+        .more > summary:hover .more-toggle {
+            color: #fff;
+        }
+
+        .wiring {
+            margin-top: 24px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .wiring dl {
+            margin: 0;
+        }
+
+        .wiring dt {
+            color: #ddd;
+            font-size: 12px;
+            margin-top: 16px;
+        }
+
+        .wiring dt:first-child,
+        .voice-info h2 + div {
+            margin-top: 0;
+        }
+
+        .wiring dd {
+            margin: 4px 0 0;
+            color: #aaa;
+        }
+
+        .more h2 {
+            margin-bottom: 12px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        ::selection {
+            color: #000;
+            background: #eee;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            button {
+                transition: none;
+            }
+        }
+
+        .send-controls {
+            position: fixed;
+            left: 360px;
+            right: 24px;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+        }
+
+        .send-controls button {
+            min-width: 144px;
+        }
+
+        .sent-stage {
+            --tile-width: clamp(320px, 25.7vw, 440px);
+            position: relative;
+            z-index: 2;
+            width: var(--tile-width);
+            margin: calc(19.3vh - 32px) 0 24px max(360px, calc(53.8vw - var(--tile-width) / 2));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sent-stage-caption {
+            margin: 0 0 18px;
+            color: #ddd;
+            font-size: 10px;
+            line-height: 14px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .sent-text-card {
+            box-sizing: border-box;
+            width: min(440px, 100%);
+            border: 1px solid #eee;
+            border-radius: min(24px, 1.4vw);
+            overflow: hidden;
+            background: #000;
+        }
+
+        .sent-text-card svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .sent-text-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: min(440px, 100%);
+            margin-top: 16px;
+        }
+
+        .copy-status {
+            min-height: 1.5em;
+            color: #bbb;
+            font-size: 11px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .icon-text-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            border: 0;
+            border-radius: 6px;
+        }
+
+        .copy-image-btn {
+            min-width: 160px;
+            font-size: 12px;
+        }
+
+        .icon-text-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.75;
+        }
+
+        .icon-text-btn:hover:not(:disabled) {
+            background: transparent;
+            color: #fff;
+        }
+
+        .sent-text-card:focus-visible {
+            outline: 1px solid #999;
+            outline-offset: 4px;
+        }
+
+        .send-controls[hidden],
+        .sent-stage[hidden] {
+            display: none;
+        }
+
+        @media (max-width: 760px) {
+            .send-controls {
+                left: 20px;
+                right: 20px;
+            }
+
+            .has-sent-text .interface {
+                position: relative;
+                top: auto;
+                left: auto;
+                margin: 20px;
+            }
+
+            .sent-stage {
+                width: auto;
+                margin: 24px 20px;
+            }
+
+            .sent-text-card {
+                border-radius: 24px;
+            }
+        }
+        
+        #typographyCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <main class="landing" id="landingPage" aria-label="Welcome to Text tone tax">
+        <h1>Ever felt misunderstood<br>when the joke you sent<br>was taken as a jab?</h1>
+        <figure class="landing-media">
+            <video class="landing-video" id="landingVideo" src="landing-demo.mp4"
+                poster="landing-demo.png" width="830" height="1674"
+                autoplay muted loop playsinline preload="auto"
+                aria-label="A phone conversation demonstrating how tone changes a message">
+                Your browser does not support this video.
+            </video>
+            <button class="landing-video-toggle" id="landingVideoToggle"
+                onclick="toggleLandingVideo()" aria-label="Pause concept video" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <g class="landing-pause-icon"><path d="M8 4v16M16 4v16"></path></g>
+                    <g class="landing-play-icon"><path d="M7 4l13 8-13 8z"></path></g>
+                </svg>
+            </button>
+            <figcaption class="landing-video-caption">Concept video</figcaption>
+            <p class="landing-video-status" id="landingVideoStatus" role="status" hidden></p>
+        </figure>
+        <div>
+            <p class="landing-copy">Well,<br>no more text tone tax.</p>
+            <button class="landing-cta" onclick="enterApp()" aria-controls="typographyApp">Try it</button>
+        </div>
+    </main>
+
+    <div id="typographyApp" hidden>
+    <aside class="interface" aria-label="Voice typography controls">
+        <h1 id="appTitle" tabindex="-1">Text tone tax</h1>
+        <p class="intro">Say something sarcastic and watch your words come alive.</p>
+        
+        <div id="status" class="status disconnected" role="status">
+            Disconnected
+        </div>
+        
+        <div class="controls">
+            <button id="recordBtn" class="record-btn" onclick="toggleRecording()" disabled>Say something</button>
+        </div>
+        
+        <section class="panel-section transcript-section" aria-labelledby="transcriptHeading">
+            <div class="section-header">
+                <h2 id="transcriptHeading">Transcript</h2>
+            </div>
+            <div class="transcription" id="transcription" aria-live="polite">
+                Your words will appear here after recording.
+            </div>
+        </section>
+
+        <section class="panel-section" aria-label="Typography controls">
+        
+        <div class="control-group">
+            <div class="control-label">
+                <label for="amplitudeSlider">Curve Amplitude</label>
+                <span id="amplitudeValue" aria-hidden="true">51</span>
+            </div>
+            <div class="range-control">
+                <input type="range" id="amplitudeSlider" min="20" max="120" value="51" oninput="updateTypography()">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="control-label">
+                <label for="letterSpacingSlider">Letter Spacing</label>
+                <span id="letterSpacingValue" aria-hidden="true">17</span>
+            </div>
+            <div class="range-control">
+                <input type="range" id="letterSpacingSlider" min="8" max="32" value="17" oninput="updateTypography()">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="control-label">
+                <label for="wordSpacingSlider">Word Spacing</label>
+                <span id="wordSpacingValue" aria-hidden="true">32</span>
+            </div>
+            <div class="range-control">
+                <input type="range" id="wordSpacingSlider" min="16" max="64" value="32" oninput="updateTypography()">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="control-label">
+                <label for="fontSizeSlider">Font Size</label>
+                <span id="fontSizeValue" aria-hidden="true">24</span>
+            </div>
+            <div class="range-control">
+                <input type="range" id="fontSizeSlider" min="16" max="48" value="24" oninput="updateTypography()">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="control-label">
+                <label for="rotationSlider">Max Rotation</label>
+                <span id="rotationValue" aria-hidden="true">0</span>
+            </div>
+            <div class="range-control">
+                <input type="range" id="rotationSlider" min="0" max="45" value="0" step="2.5" oninput="updateTypography()">
+            </div>
+        </div>
+        </section>
+
+        <details class="more panel-section">
+        <summary>For geeks <span class="more-toggle" aria-hidden="true"></span></summary>
+        <section class="wiring" aria-labelledby="wiringHeading">
+            <h2 id="wiringHeading">Under the hood</h2>
+            <dl>
+                <dt>Web Worker</dt>
+                <dd>Processes the completed recording in a background thread in your browser and returns words and pitch data. Your audio never leaves your device.</dd>
+                <dt>Whisper</dt>
+                <dd>Turns the recording into words with timing information, running locally via Transformers.js.</dd>
+                <dt>Praat pitch</dt>
+                <dd>Measures vocal pitch with Praat's autocorrelation method, ported from Parselmouth to JavaScript.</dd>
+                <dt>Savitzky-Golay</dt>
+                <dd>Smooths pitch jitter while preserving the shape of your voice's rise and fall.</dd>
+                <dt>p5.js</dt>
+                <dd>Draws and animates words along the pitch-shaped curve.</dd>
+            </dl>
+        </section>
+        <div class="voice-info" id="voiceInfo">
+            <h2>Voice data</h2>
+            <div id="pitchInfo">No voice data yet</div>
+            <div id="wordCount">Words: 0</div>
+            <div id="durationInfo">Duration: 0s</div>
+        </div>
+        
+        <div class="pitch-visualization">
+            <h2>Pitch curve</h2>
+            <canvas id="pitchCanvas" width="300" height="100" role="img" aria-label="Pitch curve of your recording"></canvas>
+        </div>
+        </details>
+    </aside>
+
+    <div class="send-controls" id="sendControls" hidden>
+        <button id="sendTextBtn" onclick="sendText()">Send as image</button>
+    </div>
+
+    <section class="sent-stage" id="sentStage" aria-label="Sent text" hidden>
+        <p class="sent-stage-caption">Ready to share with friends?</p>
+        <div class="sent-text-card" id="sentTextCard" tabindex="-1">
+            <div id="sentTextArtwork"></div>
+        </div>
+        <div class="sent-text-actions">
+            <button class="copy-image-btn icon-text-btn" id="copyImageBtn" onclick="copyImage()">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="2" width="12" height="16" rx="3"></rect>
+                    <path d="M6 8H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1"></path>
+                </svg>
+                <span id="copyImageLabel">Copy image</span>
+            </button>
+            <span class="copy-status" id="copyStatus" role="status"></span>
+        </div>
+    </section>
+    </div>
+
+    <script>
+        let appStarted = false;
+
+        function enterApp() {
+            if (appStarted) return;
+            appStarted = true;
+            document.getElementById('landingVideo').pause();
+            document.getElementById('landingPage').hidden = true;
+            document.getElementById('typographyApp').hidden = false;
+            if (voiceTypography) loop();
+            connect();
+            document.getElementById('appTitle').focus({ preventScroll: true });
+        }
+
+        function playLandingVideo() {
+            if (appStarted) return;
+            const video = document.getElementById('landingVideo');
+            const toggle = document.getElementById('landingVideoToggle');
+            const status = document.getElementById('landingVideoStatus');
+            toggle.disabled = false;
+            return video.play().then(() => {
+                toggle.setAttribute('aria-label', 'Pause concept video');
+                status.hidden = true;
+            }).catch(error => {
+                if (appStarted) return;
+                console.error('Landing video playback failed:', error);
+                toggle.setAttribute('aria-label', 'Play concept video');
+                status.textContent = 'Autoplay is unavailable. Select Play to watch.';
+                status.hidden = false;
+            });
+        }
+
+        function toggleLandingVideo() {
+            const video = document.getElementById('landingVideo');
+            if (video.paused) playLandingVideo();
+            else {
+                video.pause();
+                document.getElementById('landingVideoToggle').setAttribute('aria-label', 'Play concept video');
+            }
+        }
+
+        // WebSocket and voice capture variables
+        let ws = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let isProcessing = false;
+        let sentTextSnapshot = null;
+        let isConnected = false;
+        let reconnectTimer = null;
+        const pageParams = new URLSearchParams(window.location.search);
+        const webSocketPort = pageParams.get('wsPort') ?? '5002';
+        // Default: speech processing runs in the browser, so the page works on static
+        // hosting (GitHub Pages). The original Python WebSocket server is used instead
+        // with ?backend=python or ?wsPort=<port>.
+        const usePythonBackend = pageParams.get('backend') === 'python' || pageParams.has('wsPort');
+        // Same settings the page sent the Python server on connect.
+        const browserEngineConfig = {
+            smoothing_level: 'medium',
+            sample_rate: 16000,
+            confidence_threshold: 0.3,
+            curve_type: 'cubic'
+        };
+        let voiceEngine = null;
+        
+        // Typography system variables
+        const typographyFontFamily = getComputedStyle(document.querySelector('.interface')).fontFamily;
+        let voiceTypography;
+        let currentText = "";
+        let currentPitchCurve = [];
+        let hasRealVoiceData = false;
+        
+        // p5.js Typography System
+        class IntegratedVoiceTypography {
+            constructor() {
+                this.letters = [];
+                this.hasAnimated = false;
+                
+                // Default parameters (will be updated by sliders)
+                this.fontSize = 24;
+                this.letterSpacing = 17;
+                this.wordSpacing = 32;
+                this.amplitude = 51;
+                this.maxRotation = 0;
+                
+                // Animation parameters
+                this.animationSpeed = 0.05;
+                
+                // Curve drawing animation
+                this.curveDrawProgress = 0;
+                this.curveDrawSpeed = 0.0375;
+                this.isDrawingCurve = false;
+                
+                // Text animation (delayed after curve)
+                this.textAnimationDelay = 24; // 0.8 seconds at 30fps
+                this.textAnimationStarted = false;
+                this.animationStartFrame = 0;
+            }
+            
+            formatArtworkText(text) {
+                return text.replace(/[^\p{L}\p{M}\p{N}\s.,'\u2018\u2019]/gu, '').replace(/\s+/g, ' ').trim();
+            }
+
+            groupArtworkWords(text) {
+                const words = [];
+                let leadingPunctuation = '';
+                for (const word of text.split(' ')) {
+                    const groups = [];
+                    for (const char of word) {
+                        if (/[.,'\u2018\u2019]/u.test(char)) {
+                            const previous = groups.length ? groups : words.at(-1);
+                            if (previous) previous[previous.length - 1] += char;
+                            else leadingPunctuation += char;
+                        } else {
+                            groups.push(leadingPunctuation + char);
+                            leadingPunctuation = '';
+                        }
+                    }
+                    if (groups.length) words.push(groups);
+                }
+                return words;
+            }
+
+            punctuationWidth(group) {
+                return (Array.from(group).length - 1) * this.fontSize * 0.3;
+            }
+
+            generateTypography(text, pitchCurve, layout = null) {
+                this.letters = [];
+                this.hasAnimated = false;
+                
+                // Start curve drawing animation
+                this.curveDrawProgress = 0;
+                this.isDrawingCurve = true;
+                
+                // Reset text animation
+                this.textAnimationStarted = false;
+                this.animationStartFrame = frameCount; // Record when animation starts
+                
+                if (!text || text.trim() === "") return;
+                text = this.formatArtworkText(text);
+                if (!text) return;
+                
+                // Calculate available width for typography
+                const controlPanelWidth = 360; // Control panel width + padding + buffer
+                const rightMargin = 40; // Right edge buffer
+                const availableWidth = width - controlPanelWidth - rightMargin;
+                const startX = layout?.startX ?? 420;
+                const maxX = layout?.maxX ?? startX + availableWidth;
+                const startY = layout?.startY ?? height / 4;
+                
+                const lineSpacing = this.amplitude * 2 + this.fontSize + 16;
+                
+                const words = this.groupArtworkWords(text);
+                const wordWidths = words.map(word => {
+                    const punctuationWidth = word.reduce((sum, group) => sum + this.punctuationWidth(group), 0);
+                    return (layout ? Math.max(0, word.length - 1) * this.letterSpacing :
+                        word.length * this.letterSpacing + this.wordSpacing) + punctuationWidth;
+                });
+                const wordLines = layout?.avoidSingleWordLines ? [] : null;
+                if (wordLines) {
+                    let line = [];
+                    const plannedLines = [line];
+                    let nextX = startX;
+                    for (let i = 0; i < words.length; i++) {
+                        if (nextX + wordWidths[i] > maxX && line.length >= 2) {
+                            line = [];
+                            plannedLines.push(line);
+                            nextX = startX;
+                        }
+                        line.push(i);
+                        nextX += wordWidths[i] + this.letterSpacing + this.wordSpacing;
+                    }
+                    const last = plannedLines[plannedLines.length - 1];
+                    if (plannedLines.length > 1 && last.length === 1) {
+                        const previous = plannedLines[plannedLines.length - 2];
+                        if (previous.length > 2) last.unshift(previous.pop());
+                        else {
+                            previous.push(...last);
+                            plannedLines.pop();
+                        }
+                    }
+                    plannedLines.forEach((indices, lineIndex) => {
+                        for (const index of indices) wordLines[index] = lineIndex;
+                    });
+                }
+                let currentX = startX;
+                let currentLine = 0;
+                
+                // Generate smooth pitch curve for positioning
+                const totalChars = words.reduce((count, word) => count + word.length, 0) +
+                    Math.max(0, words.length - 1);
+                const curvePoints = this.generateCurvePoints(pitchCurve, totalChars);
+                
+                let charIndex = 0;
+                
+                for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
+                    const word = words[wordIndex];
+                    
+                    // Check if word would exceed line width (wrap to next line)
+                    if (wordLines && wordLines[wordIndex] !== currentLine) {
+                        currentLine = wordLines[wordIndex];
+                        currentX = startX;
+                    } else if (!wordLines && currentX + wordWidths[wordIndex] > maxX && currentX > startX) {
+                        currentLine++;
+                        currentX = startX;
+                    }
+                    
+                    for (let letterIndex = 0; letterIndex < word.length; letterIndex++) {
+                        const char = word[letterIndex];
+                        if (char === ' ') continue;
+
+                        if (layout && !wordLines && currentX + this.punctuationWidth(char) > maxX && currentX > startX) {
+                            currentLine++;
+                            currentX = startX;
+                        }
+                        const baselineY = startY + (currentLine * lineSpacing);
+                        
+                        // Get pitch value for this character position
+                        const pitchValue = curvePoints[charIndex] || 0;
+                        const targetY = baselineY - (pitchValue * this.amplitude); // INVERTED: subtract for high pitch = higher on screen
+                        
+                        // Calculate rotation based on curve slope
+                        const rotation = this.calculateRotation(curvePoints, charIndex);
+                        
+                        this.letters.push({
+                            char: char,
+                            targetX: currentX,
+                            targetY: targetY,
+                            targetRotation: rotation,
+                            currentX: currentX,
+                            currentY: baselineY, // Start at baseline for animation
+                            currentRotation: 0,
+                            animationProgress: 0,
+                            dotOpacity: 153,
+                            connectorOpacity: 153,
+                            delay: charIndex * 0.04, // Stagger animation
+                            opacity: 0, // Start invisible
+                            line: currentLine, // Track which line this letter belongs to
+                            baselineY: baselineY // Store baseline for curve drawing
+                        });
+                        
+                        currentX += this.letterSpacing + this.punctuationWidth(char);
+                        charIndex++;
+                    }
+                    
+                    // Add word spacing if there's room or if we're starting a new line
+                    if (wordIndex < words.length - 1) {
+                        currentX += this.wordSpacing;
+                    }
+                }
+                
+                console.log(`📏 Generated typography with ${currentLine + 1} lines, max amplitude: ${this.amplitude}px`);
+            }
+            
+            regenerateTypography(text, pitchCurve) {
+                // For slider adjustments - instant update without animation
+                if (this.hasAnimated) {
+                    this.letters = [];
+                    
+                    // Reset curve animation for immediate display
+                    this.curveDrawProgress = 1;
+                    this.isDrawingCurve = false;
+                    this.textAnimationStarted = false;
+                    
+                    if (!text || text.trim() === "") return;
+                    text = this.formatArtworkText(text);
+                    if (!text) return;
+                    
+                    // Use same multi-line logic as generateTypography
+                    const controlPanelWidth = 360;
+                    const rightMargin = 40;
+                    const availableWidth = width - controlPanelWidth - rightMargin;
+                    const startX = 420;
+                    const maxX = startX + availableWidth;
+                    
+                    const lineSpacing = this.amplitude * 2 + this.fontSize + 16;
+                    
+                    const words = this.groupArtworkWords(text);
+                    let currentX = startX;
+                    let currentLine = 0;
+                    
+                    const totalChars = words.reduce((count, word) => count + word.length, 0) +
+                        Math.max(0, words.length - 1);
+                    const curvePoints = this.generateCurvePoints(pitchCurve, totalChars);
+                    
+                    let charIndex = 0;
+                    
+                    for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
+                        const word = words[wordIndex];
+                        
+                        // Calculate approximate word width
+                        const wordWidth = (word.length * this.letterSpacing) + this.wordSpacing +
+                            word.reduce((sum, group) => sum + this.punctuationWidth(group), 0);
+                        
+                        // Check if word would exceed line width (wrap to next line)
+                        if (currentX + wordWidth > maxX && currentX > startX) {
+                            currentLine++;
+                            currentX = startX;
+                        }
+                        
+                        // Calculate baseline Y for current line
+                        const baselineY = (height / 4) + (currentLine * lineSpacing);
+                        
+                        for (let letterIndex = 0; letterIndex < word.length; letterIndex++) {
+                            const char = word[letterIndex];
+                            if (char === ' ') continue;
+                            
+                            const pitchValue = curvePoints[charIndex] || 0;
+                            const targetY = baselineY - (pitchValue * this.amplitude);
+                            const rotation = this.calculateRotation(curvePoints, charIndex);
+                            
+                            this.letters.push({
+                                char: char,
+                                targetX: currentX,
+                                targetY: targetY,
+                                targetRotation: rotation,
+                                currentX: currentX,     // Instant positioning
+                                currentY: targetY,      // Instant positioning
+                                currentRotation: rotation, // Instant rotation
+                                animationProgress: 1,   // Skip animation
+                                dotOpacity: 0,
+                                connectorOpacity: 0,
+                                delay: 0,
+                                opacity: 1, // Fully visible for instant display
+                                line: currentLine, // Track which line this letter belongs to
+                                baselineY: baselineY // Store baseline for curve drawing
+                            });
+                            
+                            currentX += this.letterSpacing + this.punctuationWidth(char);
+                            charIndex++;
+                        }
+                        
+                        if (wordIndex < words.length - 1) {
+                            currentX += this.wordSpacing;
+                        }
+                    }
+                } else {
+                    // First time - use normal animation
+                    this.generateTypography(text, pitchCurve);
+                }
+            }
+            
+            generateCurvePoints(pitchCurve, totalPoints) {
+                if (!pitchCurve || pitchCurve.length === 0) {
+                    // Generate smooth sine wave for demo
+                    const points = [];
+                    for (let i = 0; i < totalPoints; i++) {
+                        const x = (i / totalPoints) * Math.PI * 2;
+                        points.push(Math.sin(x) * 0.5);
+                    }
+                    return points;
+                }
+                
+                // Interpolate real pitch data to match character count
+                const points = [];
+                for (let i = 0; i < totalPoints; i++) {
+                    const t = totalPoints > 1 ? i / (totalPoints - 1) : 0;
+                    const index = t * (pitchCurve.length - 1);
+                    const lowerIndex = Math.floor(index);
+                    const upperIndex = Math.ceil(index);
+                    const fraction = index - lowerIndex;
+                    
+                    if (upperIndex >= pitchCurve.length) {
+                        points.push(pitchCurve[pitchCurve.length - 1]);
+                    } else {
+                        const interpolated = pitchCurve[lowerIndex] * (1 - fraction) + 
+                                           pitchCurve[upperIndex] * fraction;
+                        points.push(interpolated);
+                    }
+                }
+                
+                return points;
+            }
+            
+            calculateRotation(curvePoints, index) {
+                if (index === 0 || index >= curvePoints.length - 1) return 0;
+                
+                const slope = curvePoints[index + 1] - curvePoints[index - 1];
+                let rotation = slope * 3.0; // Direct, responsive slope multiplication
+                
+                // Clamp rotation to readable limits
+                const maxRad = (this.maxRotation * Math.PI) / 180;
+                const originalRotation = rotation;
+                rotation = Math.max(-maxRad, Math.min(maxRad, rotation));
+                
+                return rotation;
+            }
+            
+            update() {
+                // Update curve drawing animation
+                if (this.isDrawingCurve && this.curveDrawProgress < 1) {
+                    this.curveDrawProgress += this.curveDrawSpeed;
+                    this.curveDrawProgress = Math.min(1, this.curveDrawProgress);
+                    
+                    if (this.curveDrawProgress >= 1) {
+                        this.isDrawingCurve = false;
+                    }
+                }
+                
+                // Calculate elapsed frames since animation started
+                const elapsedFrames = frameCount - this.animationStartFrame;
+                
+                // Start text animation after its initial delay
+                if (!this.textAnimationStarted && elapsedFrames > this.textAnimationDelay) {
+                    this.textAnimationStarted = true;
+                    console.log("🎭 Text animation started at frame:", frameCount);
+                }
+                
+                // Skip text animation after first time, unless it's the initial animation
+                if (this.hasAnimated) return;
+                
+                let allAnimated = true;
+                
+                for (let letter of this.letters) {
+                    if (letter.animationProgress < 1) {
+                        allAnimated = false;
+                        
+                        // Only start animating if text animation has started and after individual letter delay
+                        const letterDelayFrames = letter.delay * 60; // Convert to frames
+                        const totalDelayFrames = this.textAnimationDelay + letterDelayFrames;
+                        
+                        if (this.textAnimationStarted && elapsedFrames > totalDelayFrames) {
+                            letter.animationProgress += this.animationSpeed;
+                            letter.animationProgress = Math.min(1, letter.animationProgress);
+                            
+                            // Smooth easing
+                            const eased = this.easeOutCubic(letter.animationProgress);
+                            
+                            letter.currentX = lerp(letter.targetX, letter.targetX, eased);
+                            letter.currentY = lerp(letter.baselineY, letter.targetY, eased); // Start from letter's own baseline!
+                            letter.currentRotation = lerp(0, letter.targetRotation, eased);
+                            letter.opacity = eased; // Fade in effect
+                            letter.dotOpacity = 153 * (1 - eased);
+                            letter.connectorOpacity = letter.dotOpacity;
+                        }
+                    }
+                    if (letter.dotOpacity > 0 || letter.connectorOpacity > 0) allAnimated = false;
+                }
+                
+                if (allAnimated) {
+                    this.hasAnimated = true;
+                    console.log("✅ Text animation completed");
+                }
+            }
+            
+            easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+            
+            draw() {
+                push();
+                
+                // Black background
+                background(0);
+                
+                // Draw the pitch curve behind the text
+                this.drawPitchCurve();
+                
+                // Draw letters
+                fill(255, 255, 255);
+                noStroke();
+                textAlign(CENTER, CENTER);
+                
+                for (let letter of this.letters) {
+                    push();
+                    translate(letter.currentX, letter.currentY);
+                    
+                    // Apply rotation
+                    rotate(letter.currentRotation);
+                    
+                    // Draw the text with proper alignment, fill, and opacity
+                    textAlign(CENTER, CENTER);
+                    textFont(typographyFontFamily);
+                    textSize(this.fontSize);
+                    fill(255, 255, 255, letter.opacity * 255); // White text with fade-in opacity
+                    text(letter.char, 0, 0);
+                    
+                    pop();
+                }
+                
+                pop();
+            }
+            
+            drawPitchCurve() {
+                if (this.letters.length === 0) return;
+                
+                push();
+                
+                // Group letters by line
+                const lettersByLine = {};
+                for (let letter of this.letters) {
+                    if (!lettersByLine[letter.line]) {
+                        lettersByLine[letter.line] = [];
+                    }
+                    lettersByLine[letter.line].push(letter);
+                }
+                
+                // Draw baseline reference lines for each line
+                stroke(80, 80, 80, 120); // Increased from 100 to 120 (+20%)
+                strokeWeight(1);
+                
+                for (let lineNum in lettersByLine) {
+                    const lineLetters = lettersByLine[lineNum];
+                    if (lineLetters.length > 0) {
+                        const baselineY = lineLetters[0].baselineY;
+                        line(0, baselineY, width, baselineY);
+                    }
+                }
+                
+                // Draw curves for each line
+                for (let lineNum in lettersByLine) {
+                    const lineLetters = lettersByLine[lineNum];
+                    this.drawLineWave(lineLetters, parseInt(lineNum));
+                }
+                
+                pop();
+            }
+            
+            drawLineWave(lineLetters, lineNumber) {
+                if (lineLetters.length === 0) return;
+                
+                // Calculate how many points to show based on animation progress
+                const totalLetters = this.letters.length;
+                const lineStartIndex = this.letters.indexOf(lineLetters[0]);
+                const lineEndIndex = lineStartIndex + lineLetters.length;
+                
+                // Determine animation progress for this line
+                const animationProgress = Math.max(0, Math.min(1, 
+                    (this.curveDrawProgress * totalLetters - lineStartIndex) / lineLetters.length
+                ));
+                
+                const pointsToShow = Math.ceil(lineLetters.length * animationProgress);
+                const visiblePoints = lineLetters.slice(0, pointsToShow);
+                
+                if (visiblePoints.length === 0) return;
+                
+                // Draw the main curve for this line
+                stroke(153, 0); // Hide the curve for this trial without changing animation timing.
+                strokeWeight(3);
+                noFill();
+                
+                beginShape();
+                
+                // Extend curve before first point
+                const firstPoint = visiblePoints[0];
+                const startX = firstPoint.currentX - 80;
+                curveVertex(startX, firstPoint.currentY);
+                curveVertex(firstPoint.currentX, firstPoint.currentY);
+                
+                // Draw through visible points
+                for (let letter of visiblePoints) {
+                    curveVertex(letter.currentX, letter.currentY);
+                }
+                
+                // If animation is complete for this line, extend curve after last point
+                if (animationProgress >= 1 && visiblePoints.length > 0) {
+                    const lastPoint = visiblePoints[visiblePoints.length - 1];
+                    const endX = lastPoint.currentX + 80;
+                    curveVertex(lastPoint.currentX, lastPoint.currentY);
+                    curveVertex(endX, lastPoint.currentY);
+                }
+                
+                endShape();
+                
+                // Draw connection lines and anchor points for this line
+                stroke(153, 153);
+                strokeWeight(1);
+                
+                for (let letter of visiblePoints) {
+                    const baselineY = letter.baselineY;
+                    if (Math.abs(letter.currentY - baselineY) > 5 && letter.connectorOpacity > 0) {
+                        const gradient = drawingContext.createLinearGradient(
+                            letter.currentX, baselineY, letter.currentX, letter.currentY
+                        );
+                        gradient.addColorStop(0, `rgba(153, 153, 153, ${0.6 * letter.connectorOpacity / 153})`);
+                        gradient.addColorStop(1, 'rgba(153, 153, 153, 0)');
+                        drawingContext.save();
+                        drawingContext.strokeStyle = gradient;
+                        line(letter.currentX, baselineY, letter.currentX, letter.currentY);
+                        drawingContext.restore();
+                    }
+                }
+                
+                // Draw anchor points
+                noStroke();
+                
+                for (let letter of visiblePoints) {
+                    if (letter.dotOpacity > 0) {
+                        fill(170, letter.dotOpacity);
+                        circle(letter.currentX, letter.currentY, 6);
+                    }
+                }
+                
+                // Add animated drawing indicator
+                if (this.isDrawingCurve && visiblePoints.length > 0 && animationProgress > 0 && animationProgress < 1) {
+                    const lastPoint = visiblePoints[visiblePoints.length - 1];
+                    fill(170, 180);
+                    circle(lastPoint.currentX, lastPoint.currentY, 12);
+                    
+                    // Pulsing effect
+                    const pulse = sin(frameCount * 0.2) * 0.5 + 0.5;
+                    fill(255, 255, 255, pulse * 100);
+                    circle(lastPoint.currentX, lastPoint.currentY, 8);
+                }
+            }
+        }
+        
+        // p5.js setup and draw
+        function setup() {
+            createCanvas(windowWidth, windowHeight).id('typographyCanvas').parent('typographyApp');
+            frameRate(30);
+            
+            textFont(typographyFontFamily, 24);
+            
+            voiceTypography = new IntegratedVoiceTypography();
+            voiceTypography.generateTypography(currentText, currentPitchCurve);
+            
+            // Initialize slider values
+            updateSliderDisplays();
+            if (!appStarted) noLoop();
+        }
+        
+        function draw() {
+            if (!appStarted) return;
+            if (sentTextSnapshot) {
+                background(0);
+            } else {
+                voiceTypography.update();
+                voiceTypography.draw();
+            }
+            updateSendAvailability();
+        }
+        
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+            if (sentTextSnapshot) {
+                renderSentTextCard();
+            } else {
+                voiceTypography.regenerateTypography(currentText, currentPitchCurve);
+            }
+        }
+        
+        // Typography control functions
+        function updateTypography() {
+            // Update parameters from sliders
+            voiceTypography.fontSize = parseInt(document.getElementById('fontSizeSlider').value);
+            voiceTypography.letterSpacing = parseInt(document.getElementById('letterSpacingSlider').value);
+            voiceTypography.wordSpacing = parseInt(document.getElementById('wordSpacingSlider').value);
+            voiceTypography.amplitude = parseInt(document.getElementById('amplitudeSlider').value);
+            voiceTypography.maxRotation = parseFloat(document.getElementById('rotationSlider').value);
+            
+            // Update display values
+            updateSliderDisplays();
+            
+            // Regenerate typography with new parameters
+            if (!sentTextSnapshot) {
+                voiceTypography.regenerateTypography(currentText, currentPitchCurve);
+            }
+        }
+
+        function canSendText() {
+            return Boolean(appStarted && !sentTextSnapshot && !isRecording && !isProcessing &&
+                hasRealVoiceData && currentText.trim() && voiceTypography?.letters.length &&
+                voiceTypography.hasAnimated && !voiceTypography.isDrawingCurve);
+        }
+
+        function updateSendAvailability() {
+            const controls = document.getElementById('sendControls');
+            const hidden = !canSendText();
+            if (controls.hidden !== hidden) controls.hidden = hidden;
+            if (hidden) return;
+
+            drawingContext.save();
+            drawingContext.font = `${voiceTypography.fontSize}px ${typographyFontFamily}`;
+            drawingContext.textAlign = 'center';
+            drawingContext.textBaseline = 'middle';
+            let bottom = 0;
+            for (const letter of voiceTypography.letters) {
+                const metrics = drawingContext.measureText(letter.char);
+                const bounds = getRotatedBounds({
+                    x: -metrics.actualBoundingBoxLeft,
+                    y: -metrics.actualBoundingBoxAscent,
+                    width: metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight,
+                    height: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
+                }, letter.targetRotation);
+                bottom = Math.max(bottom, letter.baselineY, letter.targetY + bounds.bottom);
+            }
+            drawingContext.restore();
+            const top = Math.max(24, Math.min(bottom + voiceTypography.fontSize + 40,
+                innerHeight - controls.offsetHeight - 24));
+            const position = `${top}px`;
+            if (controls.style.top !== position) controls.style.top = position;
+        }
+
+        function resetSentText() {
+            sentTextSnapshot = null;
+            document.getElementById('sentStage').hidden = true;
+            document.getElementById('sentTextArtwork').replaceChildren();
+            document.getElementById('copyStatus').textContent = '';
+            const copyButton = document.getElementById('copyImageBtn');
+            copyButton.disabled = false;
+            document.getElementById('copyImageLabel').textContent = 'Copy image';
+            document.getElementById('sendControls').hidden = true;
+            document.body.classList.remove('has-sent-text');
+        }
+
+        function sendText() {
+            if (!canSendText()) {
+                const message = 'Wait for your text to finish animating before sending.';
+                console.error(message);
+                const status = document.getElementById('status');
+                status.className = 'status';
+                status.textContent = message;
+                return;
+            }
+
+            sentTextSnapshot = {
+                text: currentText,
+                pitchCurve: [...currentPitchCurve],
+                fontFamily: typographyFontFamily,
+                settings: {
+                    fontSize: voiceTypography.fontSize,
+                    letterSpacing: voiceTypography.letterSpacing,
+                    wordSpacing: voiceTypography.wordSpacing,
+                    amplitude: voiceTypography.amplitude,
+                    maxRotation: voiceTypography.maxRotation
+                }
+            };
+            document.body.classList.add('has-sent-text');
+            document.getElementById('sentStage').hidden = false;
+            renderSentTextCard();
+            voiceTypography.letters = [];
+            background(0);
+            updateSendAvailability();
+            const card = document.getElementById('sentTextCard');
+            card.focus({ preventScroll: true });
+            card.scrollIntoView({ block: 'nearest' });
+        }
+
+        function appendSvgElement(parent, name, attributes = {}) {
+            const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+            for (const [key, value] of Object.entries(attributes)) {
+                element.setAttribute(key, value);
+            }
+            parent.append(element);
+            return element;
+        }
+
+        async function createCardImage() {
+            const card = document.getElementById('sentTextCard');
+            const artwork = card.querySelector('svg');
+            if (!artwork) throw new Error('No finished image to copy.');
+            const style = getComputedStyle(card);
+            const imageWidth = artwork.viewBox.baseVal.width;
+            const imageHeight = artwork.viewBox.baseVal.height;
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', imageWidth);
+            svg.setAttribute('height', imageHeight);
+            svg.setAttribute('viewBox', `0 0 ${imageWidth} ${imageHeight}`);
+            appendSvgElement(svg, 'rect', {
+                width: imageWidth, height: imageHeight, fill: style.backgroundColor
+            });
+            svg.append(artwork.cloneNode(true));
+            const url = URL.createObjectURL(new Blob(
+                [new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }
+            ));
+            try {
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.ceil(imageWidth * 2);
+                canvas.height = Math.ceil(imageHeight * 2);
+                const context = canvas.getContext('2d');
+                if (!context) throw new Error('Could not render the image.');
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                return await new Promise((resolve, reject) => {
+                    canvas.toBlob(blob => {
+                        if (blob) resolve(blob);
+                        else reject(new Error('Could not encode the image as PNG.'));
+                    }, 'image/png');
+                });
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        async function copyImage() {
+            const snapshot = sentTextSnapshot;
+            if (!snapshot) {
+                console.error('Send your text before copying the image.');
+                return;
+            }
+            const button = document.getElementById('copyImageBtn');
+            const label = document.getElementById('copyImageLabel');
+            const status = document.getElementById('copyStatus');
+            if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+                const message = 'Image copying needs a supported browser on localhost or HTTPS.';
+                console.error(message);
+                status.textContent = message;
+                return;
+            }
+            button.disabled = true;
+            label.textContent = 'Copying...';
+            status.textContent = '';
+            try {
+                // Start the clipboard write in the click gesture, while PNG rendering resolves.
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': createCardImage() })]);
+                if (sentTextSnapshot === snapshot) status.textContent = 'Image copied to clipboard.';
+            } catch (error) {
+                console.error('Could not copy image:', error);
+                if (sentTextSnapshot === snapshot) {
+                    status.textContent = "Couldn't copy image. Check clipboard permissions and try again.";
+                }
+            } finally {
+                if (sentTextSnapshot === snapshot) {
+                    button.disabled = false;
+                    label.textContent = 'Copy image';
+                }
+            }
+        }
+
+        function getRotatedBounds(box, rotation) {
+            const cosine = Math.cos(rotation);
+            const sine = Math.sin(rotation);
+            const corners = [
+                [box.x, box.y], [box.x + box.width, box.y],
+                [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]
+            ].map(([x, y]) => ({ x: x * cosine - y * sine, y: x * sine + y * cosine }));
+            const top = Math.min(...corners.map(point => point.y));
+            const bottom = Math.max(...corners.map(point => point.y));
+            return {
+                left: Math.min(...corners.map(point => point.x)),
+                right: Math.max(...corners.map(point => point.x)),
+                top, bottom, height: bottom - top
+            };
+        }
+
+        function renderSentTextCard() {
+            const card = document.getElementById('sentTextCard');
+            // Scale the desktop preview without changing the artwork's native dimensions.
+            const cardWidth = innerWidth > 760 ? 438 : card.clientWidth;
+            const padding = 40;
+            const layoutPadding = 24;
+            const typography = new IntegratedVoiceTypography();
+            Object.assign(typography, sentTextSnapshot.settings);
+            typography.generateTypography(sentTextSnapshot.text, sentTextSnapshot.pitchCurve, {
+                startX: layoutPadding + typography.fontSize,
+                maxX: cardWidth - layoutPadding - typography.fontSize,
+                startY: padding + typography.amplitude + typography.fontSize,
+                avoidSingleWordLines: true
+            });
+            const cardHeight = Math.max(...typography.letters.map(letter => letter.baselineY)) +
+                typography.amplitude + typography.fontSize + padding;
+            const artwork = document.getElementById('sentTextArtwork');
+            artwork.replaceChildren();
+            const svg = appendSvgElement(artwork, 'svg', {
+                width: cardWidth, height: cardHeight,
+                viewBox: `0 0 ${cardWidth} ${cardHeight}`,
+                role: 'img', 'aria-label': sentTextSnapshot.text
+            });
+            appendSvgElement(svg, 'title').textContent = sentTextSnapshot.text;
+            const glyphLayer = appendSvgElement(svg, 'g');
+            const glyphs = typography.letters.map(letter => {
+                const text = appendSvgElement(glyphLayer, 'text', {
+                    'font-family': sentTextSnapshot.fontFamily,
+                    'font-size': typography.fontSize, 'font-weight': 400,
+                    'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff'
+                });
+                text.textContent = letter.char;
+                return { text, letter };
+            });
+            const measureGlyph = ({ text, letter }) => getRotatedBounds(text.getBBox(), letter.targetRotation);
+            const bounds = glyphs.map(measureGlyph);
+            const contentLeft = Math.min(...glyphs.map(({ letter }, i) => letter.targetX + bounds[i].left));
+            const contentRight = Math.max(...glyphs.map(({ letter }, i) => letter.targetX + bounds[i].right));
+            const availableWidth = cardWidth - padding * 2;
+            // Enlarge glyphs without consuming the clearance between existing pitch bands.
+            const fontScale = Math.min(availableWidth / (contentRight - contentLeft),
+                (typography.fontSize + 16) / Math.max(...bounds.map(bound => bound.height)));
+            glyphs.forEach(({ text }) => text.setAttribute('font-size', typography.fontSize * fontScale));
+            const fittedBounds = glyphs.map(measureGlyph);
+            const firstX = Math.min(...typography.letters.map(letter => letter.targetX));
+            const span = Math.max(...typography.letters.map(letter => letter.targetX)) - firstX;
+            const horizontalBounds = scale => ({
+                left: Math.min(...glyphs.map(({ letter }, i) =>
+                    (letter.targetX - firstX) * scale + fittedBounds[i].left)),
+                right: Math.max(...glyphs.map(({ letter }, i) =>
+                    (letter.targetX - firstX) * scale + fittedBounds[i].right))
+            });
+            let horizontalScale = 0;
+            if (span > 0) {
+                let upperScale = availableWidth / span;
+                for (let i = 0; i < 24; i++) {
+                    const candidate = (horizontalScale + upperScale) / 2;
+                    const extent = horizontalBounds(candidate);
+                    if (extent.right - extent.left <= availableWidth) horizontalScale = candidate;
+                    else upperScale = candidate;
+                }
+            }
+            const lines = new Map();
+            glyphs.forEach(({ text, letter }, i) => {
+                letter.targetX = (letter.targetX - firstX) * horizontalScale;
+                if (!lines.has(letter.line)) lines.set(letter.line, []);
+                lines.get(letter.line).push({ text, letter, bounds: fittedBounds[i] });
+            });
+            for (const line of lines.values()) {
+                const left = Math.min(...line.map(({ letter, bounds }) => letter.targetX + bounds.left));
+                const right = Math.max(...line.map(({ letter, bounds }) => letter.targetX + bounds.right));
+                const offset = (cardWidth - left - right) / 2;
+                for (const { text, letter } of line) {
+                    letter.targetX += offset;
+                    text.setAttribute('transform',
+                        `translate(${letter.targetX} ${letter.targetY}) rotate(${letter.targetRotation * 180 / Math.PI})`);
+                }
+                const letters = line.map(({ letter }) => letter);
+                appendSvgElement(svg, 'line', {
+                    x1: 0, x2: cardWidth, y1: letters[0].baselineY, y2: letters[0].baselineY,
+                    stroke: '#505050', 'stroke-opacity': 120 / 255, 'stroke-width': 1
+                });
+                const first = letters[0];
+                const last = letters[letters.length - 1];
+                const points = [
+                    { targetX: first.targetX - 80, targetY: first.targetY },
+                    first, ...letters, last,
+                    { targetX: last.targetX + 80, targetY: last.targetY }
+                ];
+                let path = `M ${first.targetX} ${first.targetY}`;
+                for (let i = 1; i < points.length - 2; i++) {
+                    const [p0, p1, p2, p3] = points.slice(i - 1, i + 3);
+                    path += ` C ${p1.targetX + (p2.targetX - p0.targetX) / 6} ${p1.targetY + (p2.targetY - p0.targetY) / 6}` +
+                        ` ${p2.targetX - (p3.targetX - p1.targetX) / 6} ${p2.targetY - (p3.targetY - p1.targetY) / 6}` +
+                        ` ${p2.targetX} ${p2.targetY}`;
+                }
+                appendSvgElement(svg, 'path', {
+                    d: path, fill: 'none', stroke: '#999',
+                    'stroke-opacity': 0, 'stroke-width': 3
+                });
+            }
+            svg.append(glyphLayer);
+        }
+        
+        function updateSliderDisplays() {
+            for (const name of ['fontSize', 'letterSpacing', 'wordSpacing', 'amplitude', 'rotation']) {
+                const slider = document.getElementById(`${name}Slider`);
+                const valueText = slider.value + (name === 'rotation' ? '°' : 'px');
+                const progress = (Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100;
+                slider.style.setProperty('--range-progress', `${progress}%`);
+                slider.setAttribute('aria-valuetext', valueText);
+                document.getElementById(`${name}Value`).textContent = slider.value;
+            }
+        }
+        
+        // WebSocket and voice capture functions
+        function updateStatus(connected, recording = false) {
+            const statusDiv = document.getElementById('status');
+            const recordBtn = document.getElementById('recordBtn');
+            
+            if (recording) {
+                statusDiv.textContent = 'Recording...';
+                statusDiv.className = 'status recording';
+            } else if (connected) {
+                statusDiv.textContent = 'Connected';
+                statusDiv.className = 'status connected';
+            } else {
+                statusDiv.textContent = 'Disconnected';
+                statusDiv.className = 'status disconnected';
+            }
+            
+            isConnected = connected;
+            recordBtn.disabled = !connected && !recording;
+            
+            if (recording) {
+                recordBtn.classList.add('recording');
+                recordBtn.textContent = 'Stop';
+            } else {
+                recordBtn.classList.remove('recording');
+                recordBtn.textContent = 'Say something';
+            }
+        }
+
+        function showProcessingStatus() {
+            isProcessing = true;
+            updateSendAvailability();
+            const statusDiv = document.getElementById('status');
+            const recordBtn = document.getElementById('recordBtn');
+            statusDiv.textContent = 'Processing audio...';
+            statusDiv.className = 'status processing';
+            recordBtn.classList.remove('recording');
+            recordBtn.textContent = 'Processing';
+            recordBtn.disabled = true;
+        }
+        
+        function connectBrowserEngine() {
+            if (voiceEngine) return;
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+            updateStatus(false, isRecording);
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = 'Loading speech model...';
+            const engine = new BrowserVoiceEngine({
+                onProgress: progress => {
+                    if (voiceEngine === engine && !isConnected && !isRecording) {
+                        statusDiv.textContent = `Loading speech model... ${progress}%`;
+                    }
+                }
+            });
+            voiceEngine = engine;
+            engine.load().then(() => {
+                if (voiceEngine === engine) updateStatus(true, isRecording);
+            }).catch(error => {
+                console.error('💥 Speech model failed to load:', error);
+                engine.dispose();
+                if (voiceEngine !== engine) return;
+                voiceEngine = null;
+                updateStatus(false, isRecording);
+                statusDiv.textContent = 'Speech model unavailable. Retrying...';
+                reconnectTimer = setTimeout(connect, 3000);
+            });
+        }
+
+        function connect() {
+            if (!usePythonBackend) {
+                connectBrowserEngine();
+                return;
+            }
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
+
+            if (!/^\d+$/.test(webSocketPort) || Number(webSocketPort) < 1 || Number(webSocketPort) > 65535) {
+                const message = 'Invalid wsPort: use a port from 1 to 65535.';
+                console.error(message);
+                document.getElementById('status').textContent = `Status: ${message}`;
+                return;
+            }
+            const webSocketUrl = `ws://${window.location.hostname}:${Number(webSocketPort)}`;
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+            updateStatus(false, isRecording);
+            document.getElementById('status').textContent = 'Connecting...';
+            
+            console.log(`🔗 Connecting to ${webSocketUrl}...`);
+            ws = new WebSocket(webSocketUrl);
+            
+            ws.onopen = function(event) {
+                console.log('✅ Connected to Step 2 voice server!');
+                updateStatus(true, isRecording);
+                
+                // Send initial config (like Step 2)
+                ws.send(JSON.stringify({
+                    type: 'update_config',
+                    config: {
+                        smoothing_level: 'medium',
+                        confidence_threshold: 0.3,  // Lower threshold for more transcriptions
+                        curve_type: 'cubic'
+                    }
+                }));
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleVoiceData(data);
+                } catch (e) {
+                    console.error('❌ Error parsing server message:', e);
+                }
+            };
+            
+            ws.onclose = function(event) {
+                console.log('❌ Connection closed');
+                updateStatus(false, isRecording);
+                document.getElementById('status').textContent = 'Connection unavailable. Retrying...';
+                ws = null;
+                reconnectTimer = setTimeout(connect, 3000);
+            };
+            
+            ws.onerror = function(error) {
+                console.error('💥 WebSocket error:', error);
+                updateStatus(false, isRecording);
+                document.getElementById('status').textContent = 'Connection unavailable. Retrying...';
+            };
+        }
+        
+        function handleVoiceData(data) {
+            console.log(`📩 Received: ${data.type}`);
+            
+            switch(data.type) {
+                case 'audio_processed':
+                    isProcessing = false;
+                    displayVoiceResults(data);
+                    updateStatus(true);
+                    break;
+                case 'config_updated':
+                    console.log('⚙️ Config updated successfully');
+                    break;
+                case 'error':
+                    isProcessing = false;
+                    console.error('❌ Server error:', data.message);
+                    document.getElementById('transcription').textContent = `Error: ${data.message}`;
+                    updateStatus(isConnected);
+                    break;
+                case 'pong':
+                    console.log('🏓 Pong received');
+                    break;
+                default:
+                    console.log('📦 Unknown message type:', data.type);
+            }
+        }
+        
+        function displayVoiceResults(data) {
+            console.log('🎯 Processing voice data for typography:', data);
+            
+            // DEBUG: Log the exact transcription value
+            console.log('🔍 data.transcription:', data.transcription);
+            console.log('🔍 transcription type:', typeof data.transcription);
+            console.log('🔍 transcription length:', data.transcription ? data.transcription.length : 'null/undefined');
+            
+            // Display transcription (EXACT from Step 2)
+            if (data.transcription && data.transcription.trim()) {
+                document.getElementById('transcription').textContent = `"${data.transcription}"`;
+                console.log('✅ Showing transcription:', data.transcription);
+                
+                // Update typography with voice data
+                currentText = data.transcription;
+                
+                // Use pitch_curve directly from server (Step 2 format)
+                if (data.pitch_curve && data.pitch_curve.length > 0) {
+                    resetSentText();
+                    currentPitchCurve = data.pitch_curve;
+                    hasRealVoiceData = true;
+                    
+                    // Draw the pitch curve visualization
+                    drawPitchCurve(data.pitch_curve, data.pitch_times, data.duration);
+                    
+                    // Generate typography with the voice data
+                    voiceTypography.generateTypography(currentText, currentPitchCurve);
+                    console.log('✅ Typography updated with real voice data');
+                } else {
+                    console.log('⚠️ No pitch curve in server response');
+                    clearPitchCurve();
+                }
+                
+            } else {
+                document.getElementById('transcription').textContent = "No clear speech detected - try speaking louder or closer to microphone";
+                console.log('❌ No transcription - data.transcription is:', data.transcription);
+                clearPitchCurve();
+            }
+            
+            // Update voice info display
+            updateVoiceInfo(data);
+        }
+        
+        function updateVoiceInfo(data) {
+            const pitchInfo = document.getElementById('pitchInfo');
+            const wordCount = document.getElementById('wordCount');
+            const durationInfo = document.getElementById('durationInfo');
+            
+            if (data.pitch_curve && data.pitch_curve.length > 0) {
+                const min = Math.min(...data.pitch_curve).toFixed(2);
+                const max = Math.max(...data.pitch_curve).toFixed(2);
+                pitchInfo.textContent = `Pitch: ${min} to ${max} (${data.pitch_curve.length} points)`;
+            } else {
+                pitchInfo.textContent = "No pitch data";
+            }
+            
+            if (data.words) {
+                wordCount.textContent = `Words: ${data.words.length}`;
+            }
+            
+            if (data.debug && data.debug.audio_length) {
+                const duration = (data.debug.audio_length / 16000).toFixed(1); // Assuming 16kHz
+                durationInfo.textContent = `Duration: ${duration}s`;
+            }
+        }
+
+        function drawPitchCurve(pitchData, timeData, duration) {
+            const canvas = document.getElementById('pitchCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (pitchData.length === 0) return;
+            
+            // Setup
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 20;
+            const drawWidth = width - 2 * padding;
+            const drawHeight = height - 2 * padding;
+            
+            // Find pitch range
+            const minPitch = Math.min(...pitchData);
+            const maxPitch = Math.max(...pitchData);
+            const range = maxPitch - minPitch || 1;
+            
+            // Draw grid
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 0.5;
+            
+            // Horizontal grid lines
+            for (let i = 0; i <= 4; i++) {
+                const y = padding + (i / 4) * drawHeight;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+            }
+            
+            // Vertical grid lines  
+            for (let i = 0; i <= 4; i++) {
+                const x = padding + (i / 4) * drawWidth;
+                ctx.beginPath();
+                ctx.moveTo(x, padding);
+                ctx.lineTo(x, height - padding);
+                ctx.stroke();
+            }
+            
+            // Draw pitch curve
+            ctx.strokeStyle = '#eee';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let i = 0; i < pitchData.length; i++) {
+                const x = padding + (i / (pitchData.length - 1)) * drawWidth;
+                const normalizedPitch = (pitchData[i] - minPitch) / range;
+                const y = height - padding - (normalizedPitch * drawHeight);
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+        }
+
+        function clearPitchCurve() {
+            const canvas = document.getElementById('pitchCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw empty state
+            ctx.fillStyle = '#999';
+            ctx.font = `14px ${typographyFontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.fillText('No pitch data to display', canvas.width / 2, canvas.height / 2);
+        }
+        
+        async function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+        
+        async function startRecording() {
+            clearResults();
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        sampleRate: 16000,
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    } 
+                });
+                
+                // Try different MIME types in order of preference (EXACT from Step 2)
+                let mimeType = 'audio/wav';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = 'audio/webm;codecs=opus';
+                    if (!MediaRecorder.isTypeSupported(mimeType)) {
+                        mimeType = 'audio/webm';
+                        if (!MediaRecorder.isTypeSupported(mimeType)) {
+                            mimeType = ''; // Let browser choose
+                        }
+                    }
+                }
+                
+                console.log(`🎤 Using MIME type: ${mimeType || 'browser default'}`);
+                
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: mimeType || undefined
+                });
+                
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = function(event) {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                        console.log(`📊 Audio chunk: ${event.data.size} bytes`);
+                    }
+                };
+                
+                mediaRecorder.onstop = function() {
+                    const audioBlob = new Blob(audioChunks, { type: mimeType || 'audio/webm' });
+                    console.log(`🎵 Final audio blob: ${audioBlob.size} bytes, type: ${audioBlob.type}`);
+                    sendAudioToServer(audioBlob);
+                    
+                    // Stop all tracks to release microphone
+                    stream.getTracks().forEach(track => track.stop());
+                };
+                
+                // Record in smaller chunks for better processing (EXACT from Step 2)
+                mediaRecorder.start(1000); // 1 second chunks
+                isProcessing = false;
+                isRecording = true;
+                updateStatus(isConnected, true);
+                
+                console.log('🎤 Recording started...');
+                
+            } catch (error) {
+                console.error('❌ Could not access microphone: ' + error.message);
+                alert('Could not access microphone. Please check permissions.');
+            }
+        }
+        
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                showProcessingStatus();
+            }
+        }
+        
+        async function sendAudioToServer(audioBlob) {
+            if (!usePythonBackend) {
+                try {
+                    if (!voiceEngine || !isConnected) throw new Error('the speech model is still loading');
+                    handleVoiceData(await voiceEngine.process(audioBlob, { ...browserEngineConfig }));
+                } catch (error) {
+                    console.error('Error processing audio:', error);
+                    handleVoiceData({ type: 'error', message: `Audio processing error: ${error.message || error}` });
+                }
+                return;
+            }
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                console.error('Not connected to server');
+                updateStatus(false);
+                return;
+            }
+            
+            try {
+                const arrayBuffer = await audioBlob.arrayBuffer();
+                ws.send(arrayBuffer);
+                console.log(`Sent ${arrayBuffer.byteLength} bytes of audio data`);
+            } catch (error) {
+                console.error('Error sending audio:', error);
+            }
+        }
+        
+        function clearResults() {
+            resetSentText();
+            currentText = "";
+            currentPitchCurve = [];
+            hasRealVoiceData = false;
+            
+            document.getElementById('transcription').textContent = "Your words will appear here after recording.";
+            document.getElementById('pitchInfo').textContent = "No voice data yet";
+            document.getElementById('wordCount').textContent = "Words: 0";
+            document.getElementById('durationInfo').textContent = "Duration: 0s";
+            
+            voiceTypography.generateTypography(currentText, currentPitchCurve);
+            clearPitchCurve();
+            background(0);
+        }
+        
+        // Initialize
+        updateStatus(false);
+        // Start fetching the speech model (cached after the first visit) while the
+        // landing video plays, so it is usually ready by "Try it". Skipped on
+        // data-saver or very slow connections; "Try it" then starts it as before.
+        const networkInfo = navigator.connection;
+        if (!usePythonBackend && !(networkInfo && (networkInfo.saveData || /2g|3g/.test(networkInfo.effectiveType || '')))) {
+            connect();
+        }
+        const landingVideo = document.getElementById('landingVideo');
+        landingVideo.addEventListener('canplay', playLandingVideo, { once: true });
+        landingVideo.addEventListener('error', () => {
+            console.error('Landing video failed to load:', landingVideo.error);
+            const status = document.getElementById('landingVideoStatus');
+            status.textContent = "The video couldn't load. You can still select Try it.";
+            status.hidden = false;
+            document.getElementById('landingVideoToggle').disabled = true;
+        });
+        if (landingVideo.readyState >= 3) playLandingVideo();
+    </script>
+</body>
+</html>
