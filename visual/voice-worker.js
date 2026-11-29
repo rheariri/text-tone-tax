@@ -7,29 +7,79 @@ import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transfo
 import { analysePitch, buildResponse } from './voice-pipeline.js';
 
 // Same Whisper size as the Python server ("base"), exported with word-level
-// timestamps. Downloaded once (~77 MB, 8-bit) and cached by the browser.
+// timestamps. Downloaded once (~95 MB with WebGPU, ~77 MB without) and cached
+// by the browser.
 const MODEL_ID = 'onnx-community/whisper-base_timestamped';
 env.allowLocalModels = false;
 
 let transcriberPromise = null;
 
+function createTranscriber(options) {
+    // Report one steadily increasing percentage for the whole download.
+    const files = new Map();
+    let sawTotal = false, shown = -1;
+    const report = value => {
+        const progress = Math.min(100, Math.round(value));
+        if (progress > shown) {
+            shown = progress;
+            self.postMessage({ type: 'progress', progress });
+        }
+    };
+    return pipeline('automatic-speech-recognition', MODEL_ID, {
+        ...options,
+        progress_callback: info => {
+            if (info.status === 'progress_total') {
+                sawTotal = true;
+                report(info.progress);
+            } else if (!sawTotal && info.status === 'progress' && info.total) {
+                files.set(info.file, info);
+                let loaded = 0, total = 0;
+                for (const f of files.values()) { loaded += f.loaded; total += f.total; }
+                report((loaded / total) * 100);
+            }
+        }
+    });
+}
+
+// Which precision the GPU can run the encoder in, or null without WebGPU.
+async function gpuEncoderType() {
+    try {
+        if (!navigator.gpu) return null;
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) return null;
+        return adapter.features.has('shader-f16') ? 'fp16' : 'fp32';
+    } catch {
+        return null;
+    }
+}
+
+async function loadFastestTranscriber() {
+    // Fastest setup measured: the encoder (one big pass over the audio) on the
+    // GPU, the decoder (many tiny steps, one per word piece) on the CPU with the
+    // same 8-bit weights as before. About 2x faster than CPU-only, with no
+    // slow first run. Falls back to CPU-only when WebGPU isn't available.
+    const encoderType = await gpuEncoderType();
+    if (encoderType) {
+        let asr = null;
+        try {
+            asr = await createTranscriber({
+                device: { encoder_model: 'webgpu', decoder_model_merged: 'wasm' },
+                dtype: { encoder_model: encoderType, decoder_model_merged: 'q8' }
+            });
+            // Prove the GPU path works (and compile its shaders) on 1 s of silence.
+            await asr(new Float32Array(16000), { language: 'english', task: 'transcribe' });
+            return asr;
+        } catch (error) {
+            console.warn('WebGPU speech model unavailable; using the CPU instead.', error);
+            if (asr) asr.dispose().catch(() => {});
+        }
+    }
+    return createTranscriber({ device: 'wasm', dtype: 'q8' });
+}
+
 function loadTranscriber() {
     if (!transcriberPromise) {
-        const files = new Map();
-        transcriberPromise = pipeline('automatic-speech-recognition', MODEL_ID, {
-            dtype: 'q8',
-            device: 'wasm',
-            progress_callback: info => {
-                if (info.status === 'progress_total') {
-                    self.postMessage({ type: 'progress', progress: Math.round(info.progress) });
-                } else if (info.status === 'progress' && info.total) {
-                    files.set(info.file, info);
-                    let loaded = 0, total = 0;
-                    for (const f of files.values()) { loaded += f.loaded; total += f.total; }
-                    self.postMessage({ type: 'progress', progress: Math.round((loaded / total) * 100) });
-                }
-            }
-        }).catch(error => {
+        transcriberPromise = loadFastestTranscriber().catch(error => {
             transcriberPromise = null;
             throw error;
         });

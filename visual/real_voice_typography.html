@@ -2194,10 +2194,10 @@
         // Initialize
         updateStatus(false);
         // Start fetching the speech model (cached after the first visit) while the
-        // landing video plays, so it is usually ready by "Try it". Skipped on
-        // data-saver or very slow connections; "Try it" then starts it as before.
+        // landing video plays, so it is usually ready by "Try it". Skipped only when
+        // the visitor has turned on data saver; "Try it" then starts it as before.
         const networkInfo = navigator.connection;
-        if (!usePythonBackend && !(networkInfo && (networkInfo.saveData || /2g|3g/.test(networkInfo.effectiveType || '')))) {
+        if (!usePythonBackend && !(networkInfo && networkInfo.saveData)) {
             connect();
         }
         const landingVideo = document.getElementById('landingVideo');

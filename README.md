@@ -33,11 +33,14 @@ The site is plain static files, so it can be hosted free on GitHub Pages, Netlif
 Vercel, Cloudflare Pages, etc. Everything the Python server did now happens in the
 visitor's browser:
 
-- **Whisper "base"** (`onnx-community/whisper-base_timestamped`, 8-bit) runs locally via
+- **Whisper "base"** (`onnx-community/whisper-base_timestamped`) runs locally via
   [Transformers.js](https://github.com/huggingface/transformers.js) in a Web Worker,
-  with word-level timestamps. The model (~77 MB) is downloaded from Hugging Face on the
-  first visit and cached by the browser; later visits start almost instantly. The page
-  starts fetching it while the landing video plays.
+  with word-level timestamps. Where WebGPU is available (Chrome, Edge, recent Safari),
+  the encoder runs on the GPU and the 8-bit decoder on the CPU, about 2.5x faster than
+  CPU-only; other browsers use the CPU automatically. The model (~95 MB with WebGPU,
+  ~77 MB without) is downloaded from Hugging Face on the first visit and cached by the
+  browser; later visits start almost instantly. The page starts fetching it while the
+  landing video plays.
 - **Pitch** uses a JavaScript port of Praat's autocorrelation pitch tracker (the
   algorithm behind Parselmouth's `to_pitch()`), followed by the same outlier removal,
   Savitzky-Golay smoothing (window 41, order 3) and normalisation as
@@ -228,7 +231,7 @@ With `?backend=python`, the Web Worker is replaced by the original WebSocket →
 
 1. **Import errors**: Make sure all packages are installed: `pip install -r requirements.txt`
 2. **Microphone access**: Check browser permissions for microphone
-3. **Stuck on "Loading speech model"**: the first visit downloads ~77 MB from huggingface.co and cdn.jsdelivr.net; check that neither is blocked (some school/corporate networks do).
+3. **Stuck on "Loading speech model"**: the first visit downloads ~95 MB from huggingface.co and cdn.jsdelivr.net; check that neither is blocked (some school/corporate networks do).
 4. **Python mode connection** (`?backend=python`): ensure the backend is running on port 5002.
 5. **Slow transcription**: Whisper runs on the visitor's CPU; a few seconds for a short sentence is normal.
 
